@@ -72,6 +72,10 @@ export async function remember(item: typeof challengeLobbiesItem, id: string) {
 export async function saveSession(session: Session) {
   const all = await sessionsItem.getValue();
   const known = await challengeMatchesItem.getValue();
-  const kept = Object.entries(all).filter(([id]) => id in known);
+  // Only the match being played keeps the states for following Autodarts' undo: they take most
+  // of the space, and storage is limited.
+  const kept = Object.entries(all)
+    .filter(([id]) => id in known && id !== session.matchId)
+    .map(([id, other]) => [id, { ...other, turnEnds: {} }]);
   await sessionsItem.setValue({ ...Object.fromEntries(kept), [session.matchId]: session });
 }
