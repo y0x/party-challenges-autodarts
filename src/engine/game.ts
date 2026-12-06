@@ -60,7 +60,10 @@ export interface MatchSnapshot {
   id: string;
   /** Set and leg being played (`set.leg`); a new leg starts a new card game. */
   leg: string;
+  /** The leg is over, or the whole match. */
   finished: boolean;
+  /** The whole match is over, not only the leg, and only needs to be finished in Autodarts. */
+  matchFinished?: boolean;
   players: { id: string; name: string }[];
   /** The turn in progress (Autodarts `turns[0]`). */
   turn: { id: string; playerId: string; darts: Dart[] } | null;

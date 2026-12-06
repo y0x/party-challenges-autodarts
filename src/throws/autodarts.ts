@@ -81,6 +81,7 @@ export function parseMatchState(data: unknown): MatchSnapshot | null {
     id: match.id,
     leg,
     finished: match.finished === true || match.gameFinished === true,
+    matchFinished: match.finished === true,
     players,
     turn,
     round: positive(round),
