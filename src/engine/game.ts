@@ -374,7 +374,9 @@ export function gameReducer(s: GameState, action: GameAction): GameState {
           if (next.phase === 'finished') return next;
           next = startTurn(next, match.turn);
         }
-        next = reevaluate({ ...next, turnDarts: match.turn.darts });
+        const turnDarts = match.turn.darts;
+        // Darts from before the card that Autodarts' undo took back no longer push the next ones out.
+        next = reevaluate({ ...next, turnDarts, ignored: Math.min(next.ignored, turnDarts.length) });
       }
       // A card that wasn't bet on yet when the match ended is not played.
       if (match.finished) next = finish(next.phase === 'bet' ? next : endTurn(next));

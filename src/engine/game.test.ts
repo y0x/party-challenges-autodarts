@@ -86,6 +86,14 @@ describe('card game on an Autodarts match', () => {
     expect(s.game.outcome).toBe('solved');
   });
 
+  it('counts the darts thrown after the pick when darts from before it are undone', () => {
+    let s = run(sessionWith('l2-03'), match(m.turn(0, 'S1')), { type: 'pickLevel', level: 2 });
+    // Autodarts' undo takes the early dart back
+    s = run(s, match(m.turn(0)), match(m.turn(0, 'D5')));
+    expect(s.game.darts).toEqual([parseDart('D5')]);
+    expect(s.game.outcome).toBe('solved');
+  });
+
   it('ignores darts thrown before the card was picked', () => {
     let s = run(sessionWith('l2-03'), match(m.turn(0, 'D1')), { type: 'pickLevel', level: 2 });
     expect(s.game.darts).toEqual([]);
