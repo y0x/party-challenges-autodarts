@@ -20,7 +20,7 @@ import {
   payoutMultiplier,
 } from './betting';
 import { CARDS, getCard, LEVELS, type Level } from './cards';
-import type { Dart } from './darts';
+import { DARTS_PER_TURN, type Dart, MISS } from './darts';
 
 export type Outcome = 'solved' | 'failed';
 /** `bet`: betting mode only, the card is drawn and the player places a bet on it. */
@@ -232,11 +232,15 @@ const freshAttempt = {
   letItRide: false,
 } satisfies Partial<GameState>;
 
-/** Recomputes darts, outcome and the coins or points of the current attempt. */
+/**
+ * Recomputes darts, outcome and the coins or points of the current attempt. `complete`: the turn is over,
+ * and the darts that weren't thrown count as misses.
+ */
 function reevaluate(s: GameState, complete = false): GameState {
   if (!s.card || !inTurn(s)) return s;
-  const darts = s.turnDarts.slice(s.ignored, s.ignored + 3);
-  const result = evaluateWithCalls(getCard(s.card.id).rule, s.calls, darts, complete);
+  const darts = s.turnDarts.slice(s.ignored, s.ignored + DARTS_PER_TURN);
+  const counted = complete ? [...darts, ...Array<Dart>(DARTS_PER_TURN - darts.length).fill(MISS)] : darts;
+  const result = evaluateWithCalls(getCard(s.card.id).rule, s.calls, counted, complete);
   const outcome = result === 'pending' ? null : result;
   const next: GameState = { ...s, darts, outcome, phase: outcome ? 'resolved' : 'attempt' };
   return applyLedger(next, ledgerOf(next));

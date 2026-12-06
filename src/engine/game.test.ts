@@ -74,6 +74,18 @@ describe('card game on an Autodarts match', () => {
     expect(s.game.history.at(-1)?.outcome).toBe('failed');
   });
 
+  it("doesn't solve a card with darts that were never thrown", () => {
+    // l3-14: Score 10 or less without missing the board
+    let s = run(sessionWith('l3-14'), { type: 'pickLevel', level: 3 }, match(m.turn(1)));
+    expect(s.game.history.at(-1)).toEqual({ playerId: 'a', cardId: 'l3-14', outcome: 'failed' });
+    expect(s.game.players[0]!.score).toBe(0);
+    s = run(s, match(m.turn(1, 'S1', 'S2')), match(m.turn(2)));
+    expect(s.game.history.at(-1)).toEqual({ playerId: 'b', cardId: 'l3-14', outcome: 'failed' });
+    expect(s.game.players[1]!.score).toBe(0);
+    s = run(s, match(m.turn(2, 'S1', 'S2', 'S3')));
+    expect(s.game.outcome).toBe('solved');
+  });
+
   it('ignores darts thrown before the card was picked', () => {
     let s = run(sessionWith('l2-03'), match(m.turn(0, 'D1')), { type: 'pickLevel', level: 2 });
     expect(s.game.darts).toEqual([]);
