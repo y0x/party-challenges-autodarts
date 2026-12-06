@@ -94,6 +94,17 @@ describe('card game on an Autodarts match', () => {
     expect(s.game.outcome).toBe('solved');
   });
 
+  it('passes a failed card on instead of letting the player skip it', () => {
+    let s = run(sessionWith('l2-03'), { type: 'pickLevel', level: 2 }, match(m.turn(0, 'S1', 'S1', 'S1')));
+    s = run(s, { type: 'skipCard' });
+    expect(s.game.card?.id).toBe('l2-03');
+    expect(s.game.outcome).toBe('failed');
+    s = run(s, match(m.turn(1)));
+    expect(s.game.active).toBe(1);
+    expect(s.game.card?.id).toBe('l2-03');
+    expect(s.game.history.at(-1)).toEqual({ playerId: 'a', cardId: 'l2-03', outcome: 'failed' });
+  });
+
   it('ignores darts thrown before the card was picked', () => {
     let s = run(sessionWith('l2-03'), match(m.turn(0, 'D1')), { type: 'pickLevel', level: 2 });
     expect(s.game.darts).toEqual([]);

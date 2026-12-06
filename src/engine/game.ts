@@ -388,7 +388,8 @@ export function gameReducer(s: GameState, action: GameAction): GameState {
       return next ? reevaluate(next) : s;
     }
     case 'skipCard': {
-      if (!s.card || !(inTurn(s) || s.phase === 'bet') || s.outcome === 'solved') return s;
+      // A card that was already solved or failed this turn stays: a failed one goes to the next player.
+      if (!s.card || !(inTurn(s) || s.phase === 'bet') || s.outcome !== null) return s;
       let next = s;
       if (isBetting(s)) {
         // Skipping costs the bet (the minimum bet before betting), without the doubters.

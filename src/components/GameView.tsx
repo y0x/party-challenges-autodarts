@@ -45,7 +45,7 @@ export function GameView({ game, dispatch, turnDarts, advance, onCorrect, locale
     event.currentTarget.blur();
     pressControl(control);
   };
-  const canSkip = (inTurn || game.phase === 'bet') && game.outcome !== 'solved';
+  const canSkip = (inTurn || game.phase === 'bet') && game.outcome === null;
   const skipCost = game.bet ?? (game.phase === 'bet' ? betLimits(game).min : 0);
 
   return (
