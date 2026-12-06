@@ -74,6 +74,37 @@ describe('card game on an Autodarts match', () => {
     expect(s.game.history.at(-1)?.outcome).toBe('failed');
   });
 
+  it("doesn't solve a card with darts that were never thrown", () => {
+    // l3-14: Score 10 or less without missing the board
+    let s = run(sessionWith('l3-14'), { type: 'pickLevel', level: 3 }, match(m.turn(1)));
+    expect(s.game.history.at(-1)).toEqual({ playerId: 'a', cardId: 'l3-14', outcome: 'failed' });
+    expect(s.game.players[0]!.score).toBe(0);
+    s = run(s, match(m.turn(1, 'S1', 'S2')), match(m.turn(2)));
+    expect(s.game.history.at(-1)).toEqual({ playerId: 'b', cardId: 'l3-14', outcome: 'failed' });
+    expect(s.game.players[1]!.score).toBe(0);
+    s = run(s, match(m.turn(2, 'S1', 'S2', 'S3')));
+    expect(s.game.outcome).toBe('solved');
+  });
+
+  it('counts the darts thrown after the pick when darts from before it are undone', () => {
+    let s = run(sessionWith('l2-03'), match(m.turn(0, 'S1')), { type: 'pickLevel', level: 2 });
+    // Autodarts' undo takes the early dart back
+    s = run(s, match(m.turn(0)), match(m.turn(0, 'D5')));
+    expect(s.game.darts).toEqual([parseDart('D5')]);
+    expect(s.game.outcome).toBe('solved');
+  });
+
+  it('passes a failed card on instead of letting the player skip it', () => {
+    let s = run(sessionWith('l2-03'), { type: 'pickLevel', level: 2 }, match(m.turn(0, 'S1', 'S1', 'S1')));
+    s = run(s, { type: 'skipCard' });
+    expect(s.game.card?.id).toBe('l2-03');
+    expect(s.game.outcome).toBe('failed');
+    s = run(s, match(m.turn(1)));
+    expect(s.game.active).toBe(1);
+    expect(s.game.card?.id).toBe('l2-03');
+    expect(s.game.history.at(-1)).toEqual({ playerId: 'a', cardId: 'l2-03', outcome: 'failed' });
+  });
+
   it('ignores darts thrown before the card was picked', () => {
     let s = run(sessionWith('l2-03'), match(m.turn(0, 'D1')), { type: 'pickLevel', level: 2 });
     expect(s.game.darts).toEqual([]);

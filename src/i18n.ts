@@ -27,6 +27,7 @@ const en = {
   correctDartsHint: 'Open the Autodarts board to correct a wrongly detected dart',
   undo: 'Undo',
   next: 'Next player',
+  nextLeg: 'Next leg',
   finishMatch: 'Finish match',
   manualMatch:
     'This match is scored manually. Party Challenges needs your Autodarts board: select it for the players in the lobby.',
@@ -138,6 +139,7 @@ const de: Messages = {
   correctDartsHint: 'Das Autodarts-Board öffnen, um einen falsch erkannten Dart zu korrigieren',
   undo: 'Rückgängig',
   next: 'Nächster Spieler',
+  nextLeg: 'Nächstes Leg',
   finishMatch: 'Spiel beenden',
   manualMatch:
     'Dieses Spiel wird manuell gezählt. Party Challenges braucht dein Autodarts-Board: Wähle es in der Lobby für die Spieler aus.',

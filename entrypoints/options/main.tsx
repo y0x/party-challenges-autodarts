@@ -5,6 +5,14 @@ import { type Language, LOCALE_NAMES, LOCALES, messages, resolveLocale } from '@
 import { DEFAULT_SETTINGS, loadSettings, type Settings, settingsItem } from '@/src/settings';
 import './style.css';
 
+/** Enough coins for the first minimum bet. */
+const MIN_STARTING_COINS = 10;
+
+const withLimits = (s: Settings): Settings => ({
+  ...s,
+  betting: { ...s.betting, startingCoins: Math.max(MIN_STARTING_COINS, s.betting.startingCoins) },
+});
+
 function Options() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
@@ -25,7 +33,9 @@ function Options() {
   const toggles = Object.keys(m.bettingRuleNames) as (keyof typeof m.bettingRuleNames)[];
 
   const save = async () => {
-    await settingsItem.setValue(settings);
+    const valid = withLimits(settings);
+    setSettings(valid);
+    await settingsItem.setValue(valid);
     setSaved(true);
   };
 
@@ -75,9 +85,11 @@ function Options() {
         <span>{m.startingCoins}</span>
         <input
           type="number"
-          min={10}
+          min={MIN_STARTING_COINS}
           value={settings.betting.startingCoins}
-          onChange={(e) => setBetting({ startingCoins: Math.max(10, Number(e.target.value) || 0) })}
+          // Kept as typed, so a number can be typed digit by digit; the minimum applies once done.
+          onChange={(e) => setBetting({ startingCoins: Math.max(0, Number(e.target.value) || 0) })}
+          onBlur={() => setSettings(withLimits(settings))}
         />
       </label>
       <label>

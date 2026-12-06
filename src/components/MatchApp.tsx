@@ -85,7 +85,7 @@ export function MatchApp({ matchId, feed }: { matchId: string; feed: MatchFeed }
             game={game}
             dispatch={dispatch}
             turnDarts={match?.turn?.darts.length ?? 0}
-            matchFinished={match?.finished ?? false}
+            advance={match?.matchFinished ? 'finish' : match?.finished ? 'nextLeg' : 'next'}
             onCorrect={openBoardView}
             locale={locale}
           />

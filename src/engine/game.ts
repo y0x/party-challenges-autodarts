@@ -20,7 +20,7 @@ import {
   payoutMultiplier,
 } from './betting';
 import { CARDS, getCard, LEVELS, type Level } from './cards';
-import type { Dart } from './darts';
+import { DARTS_PER_TURN, type Dart, MISS } from './darts';
 
 export type Outcome = 'solved' | 'failed';
 /** `bet`: betting mode only, the card is drawn and the player places a bet on it. */
@@ -60,7 +60,10 @@ export interface MatchSnapshot {
   id: string;
   /** Set and leg being played (`set.leg`); a new leg starts a new card game. */
   leg: string;
+  /** The leg is over, or the whole match. */
   finished: boolean;
+  /** The whole match is over, not only the leg, and only needs to be finished in Autodarts. */
+  matchFinished?: boolean;
   players: { id: string; name: string }[];
   /** The turn in progress (Autodarts `turns[0]`). */
   turn: { id: string; playerId: string; darts: Dart[] } | null;
@@ -229,11 +232,15 @@ const freshAttempt = {
   letItRide: false,
 } satisfies Partial<GameState>;
 
-/** Recomputes darts, outcome and the coins or points of the current attempt. */
+/**
+ * Recomputes darts, outcome and the coins or points of the current attempt. `complete`: the turn is over,
+ * and the darts that weren't thrown count as misses.
+ */
 function reevaluate(s: GameState, complete = false): GameState {
   if (!s.card || !inTurn(s)) return s;
-  const darts = s.turnDarts.slice(s.ignored, s.ignored + 3);
-  const result = evaluateWithCalls(getCard(s.card.id).rule, s.calls, darts, complete);
+  const darts = s.turnDarts.slice(s.ignored, s.ignored + DARTS_PER_TURN);
+  const counted = complete ? [...darts, ...Array<Dart>(DARTS_PER_TURN - darts.length).fill(MISS)] : darts;
+  const result = evaluateWithCalls(getCard(s.card.id).rule, s.calls, counted, complete);
   const outcome = result === 'pending' ? null : result;
   const next: GameState = { ...s, darts, outcome, phase: outcome ? 'resolved' : 'attempt' };
   return applyLedger(next, ledgerOf(next));
@@ -367,7 +374,9 @@ export function gameReducer(s: GameState, action: GameAction): GameState {
           if (next.phase === 'finished') return next;
           next = startTurn(next, match.turn);
         }
-        next = reevaluate({ ...next, turnDarts: match.turn.darts });
+        const turnDarts = match.turn.darts;
+        // Darts from before the card that Autodarts' undo took back no longer push the next ones out.
+        next = reevaluate({ ...next, turnDarts, ignored: Math.min(next.ignored, turnDarts.length) });
       }
       // A card that wasn't bet on yet when the match ended is not played.
       if (match.finished) next = finish(next.phase === 'bet' ? next : endTurn(next));
@@ -379,7 +388,8 @@ export function gameReducer(s: GameState, action: GameAction): GameState {
       return next ? reevaluate(next) : s;
     }
     case 'skipCard': {
-      if (!s.card || !(inTurn(s) || s.phase === 'bet') || s.outcome === 'solved') return s;
+      // A card that was already solved or failed this turn stays: a failed one goes to the next player.
+      if (!s.card || !(inTurn(s) || s.phase === 'bet') || s.outcome !== null) return s;
       let next = s;
       if (isBetting(s)) {
         // Skipping costs the bet (the minimum bet before betting), without the doubters.

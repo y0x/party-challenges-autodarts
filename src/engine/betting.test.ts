@@ -146,6 +146,12 @@ describe('betting mode', () => {
       expect(failed.game.pot).toBe(20);
     });
 
+    it('keep their winnings when the thrower tries to skip the failed card', () => {
+      const failed = run(doubted(), match(turn(0, 'S1', 'S1', 'S1')), { type: 'skipCard' });
+      expect(coins(failed.game)).toEqual([80, 120, 100]);
+      expect(failed.game.pot).toBe(20);
+    });
+
     it('pay the thrower when the card is solved', () => {
       const s = run(doubted(), match(turn(0, 'D1')));
       expect(coins(s.game)).toEqual([160, 80, 100]);

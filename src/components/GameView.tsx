@@ -21,31 +21,31 @@ import { type Card, getCard, LEVEL_COLORS, LEVELS } from '../engine/cards';
 import { DARTS_PER_TURN, dartLabel } from '../engine/darts';
 import { type GameAction, type GameState, levelStats, targetOf } from '../engine/game';
 import { type Locale, type Messages, messages } from '../i18n';
-import { pressShortcut, type Shortcut } from '../pages/match';
+import { type MatchControl, pressControl } from '../pages/match';
 
 interface Props {
   game: GameState;
   dispatch: (action: GameAction) => void;
   /** Darts already thrown in the current Autodarts turn. */
   turnDarts: number;
-  /** The Autodarts match played all its rounds and only needs to be finished. */
-  matchFinished: boolean;
+  /** What moves the Autodarts match on: the next player, the next leg, or finishing the match. */
+  advance: Exclude<MatchControl, 'undo'>;
   /** Opens the Autodarts view to correct the darts of the turn. */
   onCorrect: () => void;
   locale: Locale;
 }
 
-export function GameView({ game, dispatch, turnDarts, matchFinished, onCorrect, locale }: Props) {
+export function GameView({ game, dispatch, turnDarts, advance, onCorrect, locale }: Props) {
   const m = messages(locale);
   const card = game.card ? getCard(game.card.id) : null;
   const inTurn = game.phase === 'attempt' || game.phase === 'resolved';
   const betting = isBetting(game);
-  const press = (shortcut: Shortcut) => (event: MouseEvent<HTMLButtonElement>) => {
-    // Autodarts ignores its shortcuts while a button has the focus.
+  const press = (control: MatchControl) => (event: MouseEvent<HTMLButtonElement>) => {
+    // Earlier Autodarts versions ignore their keyboard shortcuts while a button has the focus.
     event.currentTarget.blur();
-    pressShortcut(shortcut);
+    pressControl(control);
   };
-  const canSkip = (inTurn || game.phase === 'bet') && game.outcome !== 'solved';
+  const canSkip = (inTurn || game.phase === 'bet') && game.outcome === null;
   const skipCost = game.bet ?? (game.phase === 'bet' ? betLimits(game).min : 0);
 
   return (
@@ -77,8 +77,8 @@ export function GameView({ game, dispatch, turnDarts, matchFinished, onCorrect, 
               {betting && skipCost > 0 ? m.skipCardCost(skipCost) : m.skipCard}
             </button>
           )}
-          <button type="button" className="cc-btn cc-btn-primary" onClick={press(matchFinished ? 'finish' : 'next')}>
-            {matchFinished ? m.finishMatch : m.next}
+          <button type="button" className="cc-btn cc-btn-primary" onClick={press(advance)}>
+            {{ next: m.next, nextLeg: m.nextLeg, finish: m.finishMatch }[advance]}
           </button>
         </div>
       </div>
@@ -152,7 +152,7 @@ function PickLevel({
   dispatch,
   turnDarts,
   m,
-}: Omit<Props, 'matchFinished' | 'onCorrect' | 'locale'> & { m: Messages }) {
+}: Omit<Props, 'advance' | 'onCorrect' | 'locale'> & { m: Messages }) {
   const active = game.players[game.active]!;
   const betting = isBetting(game);
   const gifters = game.players.filter((p) => p.id !== active.id);

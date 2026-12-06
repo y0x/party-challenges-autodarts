@@ -54,6 +54,7 @@ describe('match state', () => {
       id: 'match-1',
       leg: '0.0',
       finished: false,
+      matchFinished: false,
       players: [
         { id: 'p1', name: 'Ann' },
         { id: 'p2', name: 'Ben' },
